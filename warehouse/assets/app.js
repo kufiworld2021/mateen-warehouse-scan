@@ -1,4 +1,4 @@
-const VER=38;
+const VER=39;
 /* جهاز عليه نسخة قديمة من تطبيق المسح يفتح له صفحة غلط أول مرة: نحدّث ونعيد الفتح لحالنا */
 if(!document.documentElement.dataset.wh){let n=0;try{n=+sessionStorage.getItem('whfix')||0;sessionStorage.setItem('whfix',n+1)}catch(e){n=9}
  if(n<4)(async()=>{try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())if(k.startsWith('mateen-warehouse-'))await caches.delete(k)}catch(e){}location.reload()})();
@@ -247,7 +247,7 @@ async function buildXls(ym){
  const line={style:'thin',color:{argb:'FFDDE2CB'}};
  rows.forEach((m,k)=>{const c0=CN?m.c:m.code,it=BY_CODE[c0],p=dIso(m.date).split('-'),R=H0+1+k,q=CN?m.q:m.qty,x=inOf2(c0,CN?m.n:0),uw=iUnit(CN?m.u:it&&it.u)||'—',un=z=>' "'+z+'"';
   [...(CN?[m.p,'MTN-'+c0,iName(it)]:[new Date(Date.UTC(+p[0],+p[1]-1,+p[2])),m.id,'MTN-'+c0,it?iName(it):c0,m.party,m.shelf||'']),uw,q,x?x.n:'—',x?{formula:QC+R+'*'+PC+R,result:q*x.n}:q].forEach((v,i)=>{const c=ws.getCell(R,i+1);c.value=v;c.font={name:F,size:11,bold:i===NC-1,color:{argb:INK}};c.alignment=(CN?i===2:i===3||i===4)?start:mid;c.border={bottom:line};if(k%2)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF4F6EC'}}});
-  if(!CN)ws.getCell(R,1).numFmt='dd/mm/yyyy';ws.getCell(R,cq).numFmt=nf(q);if(x)ws.getCell(R,NC-1).numFmt=nf(x.n)+un(x.u);ws.getCell(R,NC).numFmt=nf(x?q*x.n:q)+un(x?x.u:uw);ws.getRow(R).height=21});
+  if(!CN)ws.getCell(R,1).numFmt='dd/mm/yyyy';ws.getCell(R,cq).numFmt=nf(q);ws.getCell(R,cq).fill={type:'pattern',pattern:'solid',fgColor:{argb:k%2?'FFCDEBC8':'FFD9F2D5'}};ws.getCell(R,cq).font={name:F,size:11,bold:true,color:{argb:INK}};if(x)ws.getCell(R,NC-1).numFmt=nf(x.n)+un(x.u);ws.getCell(R,NC).numFmt=nf(x?q*x.n:q)+un(x?x.u:uw);ws.getRow(R).height=21});
  let n=H0+rows.length+1;const sum=rows.reduce((a,m)=>a+(m.qty||0),0);
  if(!rows.length){ws.mergeCells('A'+n+':'+ZC+n);st('A'+n,{font:{color:{argb:'FF6B7357'}},al:mid}).value=TX.no;ws.getRow(n).height=34;n++}
  else if(CN){ws.mergeCells('A'+n+':'+ZC+n);st('A'+n,{font:{bold:true},al:start,fill:'FFDFF0DB'}).value=tr('عدد الأصناف المجرودة: ','Items counted: ')+rows.length;ws.getRow(n).height=25;ws.autoFilter={from:{row:H0,column:1},to:{row:n-1,column:NC}};n++}
@@ -649,7 +649,7 @@ function inOf(i){const n=(PLACES.find(x=>x.c===i.c&&x.n)||{}).n||0;if(!n||!count
 /* كم في الواحد لأي سطر في التقارير */
 function inOf2(c,n){n=n||(PLACES.find(x=>x.c===c&&x.n)||{}).n||0;if(!n)return null;const u=INU[c]||['حبة','pcs'];return {n,u:tr(u[0],u[1])}}
 const rTail=(c,u,q,n)=>{const x=inOf2(c,n);return `<td class="r-u">${esc(iUnit(u)||'—')}</td><td class="r-q num"><b>${num(q)}</b></td><td class="r-n">${x?num(x.n)+' '+esc(x.u):'—'}</td><td class="r-t"><b>${x?num(Math.round(q*x.n*100)/100)+' '+esc(x.u):num(q)+' '+esc(iUnit(u)||'')}</b></td>`};
-const rTailH=()=>`<th>${tr('الوحدة','Unit')}</th><th>${tr('العدد','Count')}</th><th>${tr('كم في الواحد','Per unit')}</th><th>${t('totalAll')}</th>`;
+const rTailH=()=>`<th>${tr('الوحدة','Unit')}</th><th class="r-q">${tr('العدد','Count')}</th><th>${tr('كم في الواحد','Per unit')}</th><th>${t('totalAll')}</th>`;
 const pkL=i=>{const p=inOf(i);return p?`<small class="pkn">${tr('كل ','Each ')+esc(iUnit(i.u))} = ${num(p.n)} ${esc(p.u)}</small><small class="pkn t">${tr('الإجمالي','Total')} ${num(p.s)} ${esc(p.u)}</small>`:''};
 const stEmpty=()=>`<div class="card stE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2M7 9v6M10.500 9v6M14 9v6M17 9v6"/></svg><b>${tr('ما فيه أصناف مسجلة للحين','No items recorded yet')}</b><p>${tr('امسح بالجرد أو الاستلام من تطبيق المسح، وكل صنف يطلع هنا مع رفّه وتصنيفه وعدده.','Count or receive with the scan app, and each item shows here with its shelf, category and quantity.')}</p></div>`;
 /* ===== صور الأصناف =====
