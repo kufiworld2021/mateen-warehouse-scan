@@ -1,4 +1,4 @@
-const VER=37;
+const VER=38;
 /* جهاز عليه نسخة قديمة من تطبيق المسح يفتح له صفحة غلط أول مرة: نحدّث ونعيد الفتح لحالنا */
 if(!document.documentElement.dataset.wh){let n=0;try{n=+sessionStorage.getItem('whfix')||0;sessionStorage.setItem('whfix',n+1)}catch(e){n=9}
  if(n<4)(async()=>{try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())if(k.startsWith('mateen-warehouse-'))await caches.delete(k)}catch(e){}location.reload()})();
@@ -227,31 +227,33 @@ const repTx=ty=>({
  out:{nm:tr('تقرير الصرف','Issue report'),ti:t('repT'),mv:t('outMovesN'),pc:t('outPcs'),dn:t('destsN'),no:t('noOut'),pa:t('party'),its:tr('الأصناف المصروفة','Issued items'),top:tr('أكثر الأصناف صرفاً','Top issued items'),ds:tr('الجهات المستفيدة','Destinations')},
  in:{nm:tr('تقرير الاستلام','Receiving report'),ti:tr('تقرير الاستلام الشهري','Monthly Receiving Report'),mv:tr('حركة استلام','receiving moves'),pc:tr('قطعة مستلمة','pieces received'),dn:tr('جهات مورّدة','suppliers'),no:tr('لا توجد حركات استلام في هذا الشهر','No receiving moves in this month'),pa:tr('المورّد','Supplier'),its:tr('الأصناف المستلمة','Received items'),top:tr('أكثر الأصناف استلاماً','Top received items'),ds:tr('الجهات المورّدة','Suppliers')},
  cnt:{nm:tr('تقرير الجرد','Count report'),ti:tr('تقرير الجرد الشهري','Monthly Stock Count Report'),no:tr('لا يوجد جرد في هذا الشهر','No stock count in this month')}})[ty];
+/* عدد صحيح بدون نقطة زايدة */
+const nf=v=>Number.isInteger(+v)?'#,##0':'#,##0.##';
 async function buildXls(ym){
  await xlLib();
  const ty=RT(),TX=repTx(ty),CN=ty==='cnt',rows=repRows(ym),wb=new ExcelJS.Workbook(),ar=L==='ar',F='Arial',G='FF67793F',INK='FF2B2F1C';
  const ws=wb.addWorksheet(TX.nm,{views:[{rightToLeft:ar,showGridLines:false}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}}});
- ws.columns=[{width:14},{width:15},{width:17},{width:46},{width:28},{width:12},{width:12}];
+ ws.columns=(CN?[10,18,44,13,12,22,24]:[14,15,17,44,26,9,13,12,20,22]).map(width=>({width}));
  const st=(a,o)=>{const c=ws.getCell(a);c.font=Object.assign({name:F,size:11,color:{argb:INK}},o.font);if(o.al)c.alignment=o.al;if(o.fill)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.fill}};return c};
- const start={vertical:'middle',horizontal:ar?'right':'left',readingOrder:ar?2:1},mid={vertical:'middle',horizontal:'center'};
+ const start={vertical:'middle',horizontal:ar?'right':'left',readingOrder:ar?2:1},mid={vertical:'middle',horizontal:'center',readingOrder:ar?2:1};
  ws.mergeCells('A1:E1');st('A1',{font:{size:18,bold:true},al:start}).value=TX.ti;ws.getRow(1).height=32;
  ws.mergeCells('A2:E2');st('A2',{font:{color:{argb:'FF6B7357'}},al:start}).value=t('repSub');
  const y=+ym.slice(0,4),mo=+ym.slice(5);
  ws.mergeCells('A3:E3');st('A3',{font:{bold:true},al:start}).value=t('monthW')+': '+monLabel(ym)+'   ('+t('fromTo')+' '+fmtD(ym+'-01')+' '+t('toW')+' '+fmtD(ym+'-'+String(monDays(ym)).padStart(2,'0'))+')';
  ws.mergeCells('A4:E4');st('A4',{font:{size:10,color:{argb:'FF6B7357'}},al:start}).value=t('issuedAt')+': '+todayDMY();
- try{const b=await (await fetch('assets/logo-mark.png')).arrayBuffer();ws.addImage(wb.addImage({buffer:b,extension:'png'}),{tl:{col:6.1,row:.2},ext:{width:76,height:76}})}catch(e){}
- const H0=6,heads=CN?[t('rack'),t('codeL'),tr('العدد','Count'),t('item'),tr('الوحدة','Unit'),tr('كم في الواحد','Per unit'),t('totalAll')]:[tr('التاريخ','Date'),t('docNo'),t('codeL'),t('item'),TX.pa,t('rack'),t('qty')];
+ try{const b=await (await fetch('assets/logo-mark.png')).arrayBuffer();ws.addImage(wb.addImage({buffer:b,extension:'png'}),{tl:{col:CN?6.1:9.1,row:.2},ext:{width:76,height:76}})}catch(e){}
+ const H0=6,heads=CN?[t('rack'),t('codeL'),t('item'),tr('الوحدة','Unit'),tr('العدد','Count'),tr('كم في الواحد','Per unit'),t('totalAll')]:[tr('التاريخ','Date'),t('docNo'),t('codeL'),t('item'),TX.pa,t('rack'),tr('الوحدة','Unit'),tr('العدد','Count'),tr('كم في الواحد','Per unit'),t('totalAll')],NC=heads.length,cq=NC-2,ZC=String.fromCharCode(64+NC),QC=String.fromCharCode(63+NC-1),PC=String.fromCharCode(64+NC-1);
  heads.forEach((h,i)=>{const c=ws.getCell(H0,i+1);c.value=h;c.font={name:F,size:11,bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:G}};c.alignment=mid});ws.getRow(H0).height=26;
  const line={style:'thin',color:{argb:'FFDDE2CB'}};
- rows.forEach((m,k)=>{const it=BY_CODE[CN?m.c:m.code],p=dIso(m.date).split('-'),R=H0+1+k,iu=CN&&(INU[m.c]||['حبة','pcs']);
-  (CN?[m.p,'MTN-'+m.c,m.q,iName(it),iUnit(m.u),m.n?num(m.n)+' '+tr(iu[0],iu[1]):'—',m.n?num(m.q*m.n)+' '+tr(iu[0],iu[1]):num(m.q)+' '+iUnit(m.u)]:[new Date(Date.UTC(+p[0],+p[1]-1,+p[2])),m.id,'MTN-'+m.code,it?iName(it):m.code,m.party,m.shelf||'',m.qty]).forEach((v,i)=>{const c=ws.getCell(R,i+1);c.value=v;c.font={name:F,size:11,bold:i===6,color:{argb:INK}};c.alignment=i===3||i===4?start:mid;c.border={bottom:line};if(k%2)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF4F6EC'}}});
-  if(!CN)ws.getCell(R,1).numFmt='dd/mm/yyyy';ws.getCell(R,CN?3:7).numFmt='#,##0.##';ws.getRow(R).height=21});
+ rows.forEach((m,k)=>{const c0=CN?m.c:m.code,it=BY_CODE[c0],p=dIso(m.date).split('-'),R=H0+1+k,q=CN?m.q:m.qty,x=inOf2(c0,CN?m.n:0),uw=iUnit(CN?m.u:it&&it.u)||'—',un=z=>' "'+z+'"';
+  [...(CN?[m.p,'MTN-'+c0,iName(it)]:[new Date(Date.UTC(+p[0],+p[1]-1,+p[2])),m.id,'MTN-'+c0,it?iName(it):c0,m.party,m.shelf||'']),uw,q,x?x.n:'—',x?{formula:QC+R+'*'+PC+R,result:q*x.n}:q].forEach((v,i)=>{const c=ws.getCell(R,i+1);c.value=v;c.font={name:F,size:11,bold:i===NC-1,color:{argb:INK}};c.alignment=(CN?i===2:i===3||i===4)?start:mid;c.border={bottom:line};if(k%2)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF4F6EC'}}});
+  if(!CN)ws.getCell(R,1).numFmt='dd/mm/yyyy';ws.getCell(R,cq).numFmt=nf(q);if(x)ws.getCell(R,NC-1).numFmt=nf(x.n)+un(x.u);ws.getCell(R,NC).numFmt=nf(x?q*x.n:q)+un(x?x.u:uw);ws.getRow(R).height=21});
  let n=H0+rows.length+1;const sum=rows.reduce((a,m)=>a+(m.qty||0),0);
- if(!rows.length){ws.mergeCells('A'+n+':G'+n);st('A'+n,{font:{color:{argb:'FF6B7357'}},al:mid}).value=TX.no;ws.getRow(n).height=34;n++}
- else if(CN){ws.mergeCells('A'+n+':G'+n);st('A'+n,{font:{bold:true},al:start,fill:'FFDFF0DB'}).value=tr('عدد الأصناف المجرودة: ','Items counted: ')+rows.length;ws.getRow(n).height=25;ws.autoFilter={from:{row:H0,column:1},to:{row:n-1,column:7}};n++}
- else{ws.mergeCells('A'+n+':F'+n);st('A'+n,{font:{bold:true},al:start,fill:'FFDFF0DB'}).value=tr('الإجمالي','Total')+' ('+rows.length+' '+TX.mv+')';
-  const c=st('G'+n,{font:{bold:true},al:mid,fill:'FFDFF0DB'});c.value={formula:'SUM(G'+(H0+1)+':G'+(n-1)+')',result:sum};c.numFmt='#,##0.##';ws.getRow(n).height=25;
-  ws.autoFilter={from:{row:H0,column:1},to:{row:n-1,column:7}};n++}
+ if(!rows.length){ws.mergeCells('A'+n+':'+ZC+n);st('A'+n,{font:{color:{argb:'FF6B7357'}},al:mid}).value=TX.no;ws.getRow(n).height=34;n++}
+ else if(CN){ws.mergeCells('A'+n+':'+ZC+n);st('A'+n,{font:{bold:true},al:start,fill:'FFDFF0DB'}).value=tr('عدد الأصناف المجرودة: ','Items counted: ')+rows.length;ws.getRow(n).height=25;ws.autoFilter={from:{row:H0,column:1},to:{row:n-1,column:NC}};n++}
+ else{ws.mergeCells('A'+n+':G'+n);st('A'+n,{font:{bold:true},al:start,fill:'FFDFF0DB'}).value=tr('الإجمالي','Total')+' ('+rows.length+' '+TX.mv+')';
+  const c=st('H'+n,{font:{bold:true},al:mid,fill:'FFDFF0DB'});['I','J'].forEach(z=>st(z+n,{fill:'FFDFF0DB'}));c.value={formula:'SUM(H'+(H0+1)+':H'+(n-1)+')',result:sum};c.numFmt=nf(sum);ws.getRow(n).height=25;
+  ws.autoFilter={from:{row:H0,column:1},to:{row:n-1,column:NC}};n++}
  ws.views=[{rightToLeft:ar,showGridLines:false,state:'frozen',ySplit:H0}];
  n+=2;[['A','B',t('whKeeper'),tr('نواس الأميري','Nawaz Al-Amiri')],['E','F',t('facMgr'),tr('رضوان الرشيد','Radwan Al-Rasheed')]].forEach(([a,b,h,nm])=>{
   ws.mergeCells(a+n+':'+b+n);st(a+n,{font:{size:10,color:{argb:'FF6B7357'}},al:mid}).value=h;
@@ -262,7 +264,7 @@ async function buildXls(ym){
   const grp=f=>Object.entries(rows.reduce((o,m)=>{const k=f(m);o[k]=(o[k]||0)+m.qty;return o},{})).sort((a,b)=>b[1]-a[1]);
   [[1,TX.its,grp(m=>BY_CODE[m.code]?iName(BY_CODE[m.code]):m.code)],[4,TX.ds,grp(m=>m.party)]].forEach(([c0,h,d])=>{
    [h,t('qty')].forEach((v,i)=>{const c=w2.getCell(1,c0+i);c.value=v;c.font={name:F,size:11,bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:G}};c.alignment=i?mid:start});
-   d.forEach(([k,q],j)=>[k,q].forEach((v,i)=>{const c=w2.getCell(j+2,c0+i);c.value=v;c.font={name:F,size:11,color:{argb:INK}};c.alignment=i?mid:start;c.border={bottom:line};if(i)c.numFmt='#,##0.##'}))});w2.getRow(1).height=24}
+   d.forEach(([k,q],j)=>[k,q].forEach((v,i)=>{const c=w2.getCell(j+2,c0+i);c.value=v;c.font={name:F,size:11,color:{argb:INK}};c.alignment=i?mid:start;c.border={bottom:line};if(i)c.numFmt=nf(q)}))});w2.getRow(1).height=24}
  return new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 /* ===== كل الأصناف كملف Excel ===== */
@@ -286,7 +288,7 @@ async function buildStockXls(mode){const PM=mode==='price';
   const g=cat[i.k]=cat[i.k]||{n:0,c:0,v:0};g.n++;if(cn)g.c++;if(val!=='')g.v+=val;
   [k+1,'MTN-'+i.c,i.ar,i.en,iCat(i.k),i.sh||'—',i.u&&i.u!=='—'?iUnit(i.u):'—',cn?i.q:null,o.in,o.out,cn?Math.round(b*100)/100:b,p===undefined?null:p,{formula:`IF(AND(ISNUMBER(K${R}),ISNUMBER(L${R})),K${R}*L${R},"")`,result:val},cn?Math.round(b*100)/100:null].forEach((v,j)=>{const c=ws.getCell(R,j+1);c.value=v;
    c.font={name:F,size:11,bold:j===10||j===2,color:{argb:j===10&&!cn?'FFB4532A':j===0?MUT:INK}};c.alignment=j===2?start:j===4?Object.assign({},start,{indent:1}):j===3?{vertical:'middle',horizontal:'left',readingOrder:1,wrapText:true,indent:1}:mid;c.border={bottom:line};if(j===(PM?11:10)){c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF4C2'}};c.border={bottom:line,left:line,right:line}}else if(k%2)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF4F6EC'}};
-   if(j>=7&&j<=10)c.numFmt='#,##0.##';if(j>=11)c.numFmt='#,##0.00'});ws.getRow(R).height=Math.max(i.ar.length/34,i.en.length/34)>1?32:21});
+   if(j>=7&&j<=10)c.numFmt=typeof c.value==='number'?nf(c.value):'#,##0';if(j>=11)c.numFmt='#,##0.00'});ws.getRow(R).height=Math.max(i.ar.length/34,i.en.length/34)>1?32:21});
  for(let j=8;j<=11;j++)for(let R=A;R<=Z;R++){const c=ws.getCell(R,j),v=c.value&&c.value.result!==undefined?c.value.result:c.value;if(typeof v==='number'&&Number.isInteger(v))c.numFmt='#,##0'}
  const T=Z+1;ws.mergeCells(`A${T}:L${T}`);put('A'+T,tr('إجمالي قيمة الأصناف المسعّرة','Total value of priced items'),{bold:true});const tc=put('M'+T,{formula:`SUM(M${A}:M${Z})`,result:tv},{bold:true},mid);tc.numFmt='#,##0.00';['A','M'].forEach(q=>ws.getCell(q+T).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFDFF0DB'}});ws.getRow(T).height=26;
  ws.autoFilter={from:{row:H0,column:1},to:{row:Z,column:13}};ws.views=[{rightToLeft:ar,showGridLines:false,state:'frozen',xSplit:3,ySplit:H0}];ws.pageSetup.printTitlesRow=H0+':'+H0;
@@ -383,10 +385,10 @@ V.report=function(){
   <div class="rsum">
    ${(CN?[[new Set(cr.map(x=>x.c)).size,tr('صنف مجرود','items counted')],[COUNTS.filter(x=>dIso(x.date).slice(0,7)===ym).length,tr('باركود ممسوح','barcodes scanned')],[new Set(cr.map(x=>x.p)).size,tr('مكان مجرود','places counted')]]:[[rows.length,TX.mv],[num(pcs),TX.pc],[dests,TX.dn]]).map(([n,l])=>`<div><b class="num">${n}</b><span>${l}</span></div>`).join('')}
   </div>
-  ${CN&&cr.length?`<div class="tw cntT"><table><thead><tr><th>${t('rack')}</th><th>${t('item')}</th><th>${tr('العدد','Count')}</th><th>${tr('كم في الواحد','Per unit')}</th><th>${tr('الإجمالي','Total')}</th><th>${tr('جردها','Counted by')}</th></tr></thead><tbody>
-  ${cr.map(x=>{const it=BY_CODE[x.c],u=INU[x.c]||['حبة','pcs'],iu=tr(u[0],u[1]);return `<tr class="clk" data-item="${esc(x.c)}"><td><b class="rkb" dir="ltr">${esc(x.p)}</b></td><td>${esc(iName(it))}</td><td><b>${num(x.q)} ${esc(iUnit(x.u))}</b></td><td>${x.n?num(x.n)+' '+esc(iu):'—'}</td><td><b>${x.n?num(x.q*x.n)+' '+esc(iu):'—'}</b></td><td>${USERS[x.by]?esc(tr(USERS[x.by].ar,USERS[x.by].en))+'<br>':''}<span class="num">${fmtD(dIso(x.date))}</span></td></tr>`}).join('')}
-  </tbody></table></div>`:rows.length?`<div class="tw"><table><thead><tr><th>${tr('التاريخ','Date')}</th><th>${t('docNo')}</th><th>${t('item')}</th><th>${TX.pa}</th><th>${t('qty')}</th></tr></thead><tbody>
-  ${rows.map(m=>{const it=BY_CODE[m.code];return `<tr class="clk" data-doc="${esc(m.id)}"><td class="num">${fmtD(m.date)}</td><td class="num">${esc(m.id)}</td><td>${it?esc(iName(it)):esc(m.code)}</td><td>${esc(m.party)}</td><td class="num"><b>${num(m.qty)}</b></td></tr>`}).join('')}
+  ${CN&&cr.length?`<div class="tw repT cntT"><table><thead><tr><th>${t('rack')}</th><th>${t('item')}</th>${rTailH()}<th>${tr('جردها','Counted by')}</th></tr></thead><tbody>
+  ${cr.map(x=>`<tr class="clk" data-item="${esc(x.c)}"><td class="r-p"><b class="rkb" dir="ltr">${esc(x.p)}</b></td><td class="r-i">${esc(iName(BY_CODE[x.c]))}</td>${rTail(x.c,x.u,x.q,x.n)}<td class="r-b">${USERS[x.by]?esc(tr(USERS[x.by].ar,USERS[x.by].en))+'<br>':''}<span class="num">${fmtD(dIso(x.date))}</span></td></tr>`).join('')}
+  </tbody></table></div>`:rows.length?`<div class="tw repT movT"><table><thead><tr><th>${tr('التاريخ','Date')}</th><th>${t('docNo')}</th><th>${t('item')}</th><th>${TX.pa}</th>${rTailH()}</tr></thead><tbody>
+  ${rows.map(m=>{const it=BY_CODE[m.code];return `<tr class="clk" data-doc="${esc(m.id)}"><td class="r-d num">${fmtD(m.date)}</td><td class="r-c num">${esc(m.id)}</td><td class="r-i">${it?esc(iName(it)):esc(m.code)}</td><td class="r-b">${esc(m.party)}</td>${rTail(m.code,it&&it.u,m.qty)}</tr>`}).join('')}
   </tbody></table></div>`:`<div class="muted" style="text-align:center;padding:26px">${TX.no}</div>`}
   ${rows.length?`<div class="rx">
    <div class="rxc"><h4><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg> ${TX.top}</h4>
@@ -644,6 +646,10 @@ V.stock=()=>{
 /* كم في الكيس أو الكرتون الواحد: الرقم من الشيت «كم في الواحد»، واسم الوحدة اللي داخل من هنا */
 const INU={'FST-004':['كرتون صغير','small cartons'],'FST-025':['علبة صغيرة','small boxes'],'PKG-011':['شطرطون','tapes'],'ADH-003':['جوز','pairs'],'PKG-012':['رول','rolls'],'ELC-015':['رول','rolls']};
 function inOf(i){const n=(PLACES.find(x=>x.c===i.c&&x.n)||{}).n||0;if(!n||!counted(i))return null;const u=INU[i.c]||['حبة','pcs'];return {n,u:tr(u[0],u[1]),s:Math.round(balance(i.c)*n*100)/100}}
+/* كم في الواحد لأي سطر في التقارير */
+function inOf2(c,n){n=n||(PLACES.find(x=>x.c===c&&x.n)||{}).n||0;if(!n)return null;const u=INU[c]||['حبة','pcs'];return {n,u:tr(u[0],u[1])}}
+const rTail=(c,u,q,n)=>{const x=inOf2(c,n);return `<td class="r-u">${esc(iUnit(u)||'—')}</td><td class="r-q num"><b>${num(q)}</b></td><td class="r-n">${x?num(x.n)+' '+esc(x.u):'—'}</td><td class="r-t"><b>${x?num(Math.round(q*x.n*100)/100)+' '+esc(x.u):num(q)+' '+esc(iUnit(u)||'')}</b></td>`};
+const rTailH=()=>`<th>${tr('الوحدة','Unit')}</th><th>${tr('العدد','Count')}</th><th>${tr('كم في الواحد','Per unit')}</th><th>${t('totalAll')}</th>`;
 const pkL=i=>{const p=inOf(i);return p?`<small class="pkn">${tr('كل ','Each ')+esc(iUnit(i.u))} = ${num(p.n)} ${esc(p.u)}</small><small class="pkn t">${tr('الإجمالي','Total')} ${num(p.s)} ${esc(p.u)}</small>`:''};
 const stEmpty=()=>`<div class="card stE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2M7 9v6M10.500 9v6M14 9v6M17 9v6"/></svg><b>${tr('ما فيه أصناف مسجلة للحين','No items recorded yet')}</b><p>${tr('امسح بالجرد أو الاستلام من تطبيق المسح، وكل صنف يطلع هنا مع رفّه وتصنيفه وعدده.','Count or receive with the scan app, and each item shows here with its shelf, category and quantity.')}</p></div>`;
 /* ===== صور الأصناف =====
