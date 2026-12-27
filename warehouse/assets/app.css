@@ -681,3 +681,9 @@ td.iname{position:relative}td.iname:has(.phT){padding-inline-start:74px;height:7
 @media not all and (max-width:900px){.repT .r-q{background:rgba(50,200,48,.15)!important;text-align:center!important;color:var(--ink)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.repT th.r-q{border-radius:10px 10px 0 0;font-weight:800}.repT tbody tr:last-child td.r-q{border-radius:0 0 10px 10px}}
 @media print{.repT .r-q{background:rgba(50,200,48,.15)!important;text-align:center!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media screen and (max-width:900px){#main .repT tr td.r-q{background:rgba(50,200,48,.15)!important;border-radius:8px;padding:1px 9px!important}}
+/* الخيارات داخل شكل الجوال */
+.scanov.still,.scanov.still .phone{transition:none}
+.ask #askT{color:#fff;font-size:19px;font-weight:800;text-align:center;margin:10px 16px 14px}
+.ask .askg{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;margin:0 16px 14px}.ask .askg button{flex:1;min-height:0;border-radius:20px}.ask .askg svg{width:42px;height:42px}.ask .askg b{font-size:23px}.ask .askg small{font-size:12.5px}
+.ask .askg .ask-view{flex:.7;background:#2A2F20;border-color:#3A4030;color:#fff}.ask .askg .ask-in{background:#5B6B3B}.ask .pfab{background:#3A4030;color:#fff;min-height:48px}
+.scanov .plg{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr);gap:0;align-items:center;flex:none;overflow:hidden}.scanov .plg img{min-width:0;min-height:0}

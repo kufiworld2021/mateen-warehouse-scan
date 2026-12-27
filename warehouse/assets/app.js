@@ -1,4 +1,4 @@
-const VER=39;
+const VER=40;
 /* جهاز عليه نسخة قديمة من تطبيق المسح يفتح له صفحة غلط أول مرة: نحدّث ونعيد الفتح لحالنا */
 if(!document.documentElement.dataset.wh){let n=0;try{n=+sessionStorage.getItem('whfix')||0;sessionStorage.setItem('whfix',n+1)}catch(e){n=9}
  if(n<4)(async()=>{try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())if(k.startsWith('mateen-warehouse-'))await caches.delete(k)}catch(e){}location.reload()})();
@@ -1032,19 +1032,26 @@ document.addEventListener('input',e=>{
  if(el.dataset.keep){const k=el.dataset.keep,p=el.selectionStart;S[k]=el.value;render();const n=document.querySelector(`[data-keep="${k}"]`);if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}
 });
 /* ===== المسح ===== */
-let scanStream=null;
+let scanStream=null,ASKED=false;
 /* أول شي نسأله: المسح لأي شي؟ */
 function scanAsk(){
- const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`,w=document.createElement('div');w.className='modal ask';
- const o=[mayDo('in')&&['in',tr('استلام','Receive'),tr('بضاعة داخلة للمستودع','Goods coming in'),'<path d="M12 3v11M7.500 9.500 12 14l4.500-4.500M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'],mayDo('out')&&['out',tr('صرف','Issue'),tr('بضاعة طالعة من المستودع','Goods going out'),'<path d="M12 14V3M7.500 7.500 12 3l4.500 4.500M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'],['view',tr('عرض الصنف','Show item'),tr('تشوف رصيده ومكانه بس','See its balance and place only'),'<circle cx="11" cy="11" r="6.500"/><path d="m20 20-4-4"/>']].filter(Boolean);
- w.innerHTML=`<div class="box askb" role="dialog" aria-modal="true" aria-labelledby="askT"><h3 id="askT">${tr('المسح لأي شي؟','What is this scan for?')}</h3><div class="askg">${o.map(x=>`<button type="button" class="ask-${x[0]}" data-ask="${x[0]}">${ic(x[3])}<span><b>${x[1]}</b><small>${x[2]}</small></span></button>`).join('')}</div><button type="button" class="btn sec block" data-x>${tr('إلغاء','Cancel')}</button></div>`;
- document.body.appendChild(w);requestAnimationFrame(()=>w.classList.add('on'));w.querySelector('[data-ask]').focus({preventScroll:true});
- const off=()=>{w.remove();removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')off()};addEventListener('keydown',k);
- w.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(b){const a=b.dataset.ask;off();if(a==='in'||a==='out'){go('form',{ft:a});openScan(false,a)}else openScan()}else if(e.target===w||e.target.closest('[data-x]'))off()})}
+ const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`,w=document.createElement('div');w.className='modal scanov ask';
+ const o=[mayDo('in')&&['in',tr('استلام','IN'),tr('بضاعة داخلة للمستودع','Receive'),'<path d="M12 3v11M7.500 9.500 12 14l4.500-4.500M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'],mayDo('out')&&['out',tr('صرف','OUT'),tr('بضاعة طالعة من المستودع','Issue'),'<path d="M12 14V3M7.500 7.500 12 3l4.500 4.500M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>'],['view',tr('عرض الصنف','Show item'),tr('تشوف رصيده ومكانه بس','See its balance and place only'),'<circle cx="11" cy="11" r="6.500"/><path d="m20 20-4-4"/>']].filter(Boolean);
+ w.innerHTML=`<div class="phone" role="dialog" aria-modal="true" aria-labelledby="askT"><div class="pscr">
+     <div class="pnotch"></div>
+     <div class="psbar"><span class="num" dir="ltr">${(d=>String(d.getHours()%12||12).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'))(new Date())}</span><span>●●● ⌁</span></div>
+     <div class="phead"><span class="plg"><img src="assets/logo-white.png" alt=""></span><span><b>${t('appName')}</b><small>${t('scanT')}</small></span></div>
+     <h3 id="askT">${tr('المسح لأي شي؟','What is this scan for?')}</h3>
+     <div class="askg">${o.map(x=>`<button type="button" class="ask-${x[0]}" data-ask="${x[0]}">${ic(x[3])}<span><b>${x[1]}</b><small>${x[2]}</small></span></button>`).join('')}</div>
+     <button type="button" class="pfab" data-x>${t('close')}</button></div></div>`;
+ const fit=()=>w.style.setProperty('--k',Math.min(innerHeight*.86/680,innerWidth*.92/330).toFixed(4));fit();addEventListener('resize',fit);
+ document.body.appendChild(w);requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('on')));w.querySelector('[data-ask]').focus({preventScroll:true});
+ const end=now=>{removeEventListener('keydown',k);removeEventListener('resize',fit);if(now)w.remove();else{w.classList.remove('on');setTimeout(()=>w.remove(),450)}},k=e=>{if(e.key==='Escape')end()};addEventListener('keydown',k);
+ w.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(b){const a=b.dataset.ask;ASKED=true;if(a==='in'||a==='out'){go('form',{ft:a});openScan(false,a)}else openScan();ASKED=false;end(true)}else if(e.target===w||e.target.closest('[data-x]'))end()})}
 function openScan(multi,ty){
  if(!ty&&S.page==='form')ty=S.ft;
  let last='',lastT=0;
- const wrap=document.createElement('div');wrap.className='modal scanov';
+ const wrap=document.createElement('div');wrap.className='modal scanov'+(ASKED?' still on':'');
  wrap.innerHTML=`<div class="phone">
    <div class="pscr">
      <div class="pnotch"></div>
